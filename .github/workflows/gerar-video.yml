@@ -1,0 +1,45 @@
+name: Gerar video
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "ID do trabalho (nome do arquivo de saída)"
+        required: true
+        default: "teste"
+      card_url:
+        description: "URL pública do card com preço"
+        required: true
+        default: "https://cf.shopee.com.br/file/br-11134207-7r98o-lpgo3xcnxshx49"
+      foto_url:
+        description: "URL pública da foto do produto"
+        required: true
+        default: "https://cf.shopee.com.br/file/br-11134207-7r98o-lpgo3xcnxshx49"
+
+permissions:
+  contents: write
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Gerar o vídeo
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          CARD_URL: ${{ inputs.card_url }}
+          FOTO_URL: ${{ inputs.foto_url }}
+        run: bash gerar_video.sh
+
+      - name: Publicar o vídeo na release "videos"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          gh release view videos >/dev/null 2>&1 || gh release create videos --title "videos" --notes "Videos temporarios"
+          gh release upload videos "saida/${JOB_ID}.mp4" --clobber
